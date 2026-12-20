@@ -1,0 +1,11 @@
+{
+  "_note": "Fictional demo data. ExampleNet is not a real company.",
+  "accounts": {
+    "ACC-1001": {"name": "Demo Customer A", "plan": "Fibre 150", "monthly_price_gbp": 28.0, "exchange": "EX-NORTH", "router_online": false},
+    "ACC-1002": {"name": "Demo Customer B", "plan": "Fibre 500", "monthly_price_gbp": 38.0, "exchange": "EX-SOUTH", "router_online": false},
+    "ACC-1003": {"name": "Demo Customer C", "plan": "Fibre 900", "monthly_price_gbp": 48.0, "exchange": "EX-NORTH", "router_online": true}
+  },
+  "outages": {
+    "EX-SOUTH": {"description": "Fibre cut near the exchange; engineers on site", "estimated_fix": "today 18:00"}
+  }
+}

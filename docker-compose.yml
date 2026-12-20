@@ -1,0 +1,48 @@
+# Default: the agent only, calling NVIDIA's hosted NIM API.
+#   docker compose up --build
+#
+# Self-hosted (sovereign) mode: also runs the NIM containers on your own GPU,
+# so no prompt or document leaves your machine. Needs an NVIDIA GPU, the
+# NVIDIA Container Toolkit and an NGC key (export NGC_API_KEY=...).
+#   docker compose --profile self-hosted up --build
+#   and set NIM_BASE_URL / NIM_EMBED_BASE_URL in .env (see .env.example).
+
+services:
+  agent:
+    build: .
+    ports:
+      - "8080:8080"
+    env_file: .env
+
+  nim-llm:
+    profiles: ["self-hosted"]
+    image: nvcr.io/nim/meta/llama-3.1-8b-instruct:latest
+    environment:
+      NGC_API_KEY: ${NGC_API_KEY}
+    volumes:
+      - nim_cache:/opt/nim/.cache
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  nim-embed:
+    profiles: ["self-hosted"]
+    image: nvcr.io/nim/nvidia/nv-embedqa-e5-v5:latest
+    environment:
+      NGC_API_KEY: ${NGC_API_KEY}
+    volumes:
+      - nim_cache:/opt/nim/.cache
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  nim_cache:

@@ -1,0 +1,59 @@
+# Agent Deployment. Build and push the image first, then:
+#   kubectl apply -f k8s/
+# Model endpoints come from the ConfigMap; the API key from a Secret
+# (create it with the command in k8s/examples/secret.yaml, never commit it).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: care-agent-config
+data:
+  NIM_BASE_URL: "https://integrate.api.nvidia.com/v1"
+  # In-cluster NIM (e.g. deployed with NVIDIA's NIM Operator or Helm chart):
+  # NIM_BASE_URL: "http://nim-llm.nim.svc.cluster.local:8000/v1"
+  # NIM_EMBED_BASE_URL: "http://nim-embed.nim.svc.cluster.local:8000/v1"
+  NIM_CHAT_MODEL: "meta/llama-3.1-8b-instruct"
+  NIM_EMBED_MODEL: "nvidia/nv-embedqa-e5-v5"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: care-agent
+  labels: {app: care-agent}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: care-agent}
+  template:
+    metadata:
+      labels: {app: care-agent}
+    spec:
+      containers:
+        - name: agent
+          image: ghcr.io/YOUR_GITHUB_USER/prototype-nim:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef: {name: care-agent-config}
+            - secretRef: {name: care-agent-secrets}
+          readinessProbe:
+            httpGet: {path: /health, port: 8080}
+            initialDelaySeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: 8080}
+            initialDelaySeconds: 15
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: care-agent
+spec:
+  selector: {app: care-agent}
+  ports:
+    - port: 80
+      targetPort: 8080
